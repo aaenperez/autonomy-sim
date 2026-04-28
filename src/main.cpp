@@ -1,4 +1,5 @@
 #include <SFML/Graphics.hpp>
+#include "Agent.hpp"
 
 int main() {
     // Create a window 800 pixels wide, 600 tall
@@ -6,9 +7,7 @@ int main() {
     window.setFramerateLimit(60);
 
     // Create a circle (this will be our agent)
-    sf::CircleShape agent(20.f);
-    agent.setFillColor(sf::Color::Cyan);
-    agent.setPosition({400.f, 300.f});
+    Agent agent(400.f, 300.f);
 
     // Main loop - runs once per frame until window closes
     while (window.isOpen()) {
@@ -17,11 +16,10 @@ int main() {
                 window.close();
             }
         }
-
+        agent.update();
         window.clear(sf::Color::Black);
-        window.draw(agent);
+        agent.draw(window);
         window.display();
     }
-
     return 0;
 }
