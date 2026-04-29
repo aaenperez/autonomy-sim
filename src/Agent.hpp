@@ -7,7 +7,7 @@ public:
     // constructor
     Agent(float startX, float startY);
     // update method (handles input + position)
-    void update();
+    void update(float deltaTime);
     // draw method
     void draw(sf::RenderWindow& window);
 

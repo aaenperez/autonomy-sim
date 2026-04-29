@@ -5,6 +5,7 @@ int main() {
     // Create a window 800 pixels wide, 600 tall
     sf::RenderWindow window(sf::VideoMode({800u, 600u}), "Autonomy Sim");
     window.setFramerateLimit(60);
+    sf::Clock clock;
 
     // Create a circle (this will be our agent)
     Agent agent(400.f, 300.f);
@@ -16,7 +17,8 @@ int main() {
                 window.close();
             }
         }
-        agent.update();
+        float dt = clock.restart().asSeconds();
+        agent.update(dt);
         window.clear(sf::Color::Black);
         agent.draw(window);
         window.display();

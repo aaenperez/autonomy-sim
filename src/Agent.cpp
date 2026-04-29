@@ -8,18 +8,18 @@ Agent::Agent(float x, float y) {
     shape.setPosition({xpos, ypos});
 }
 
-void Agent::update() {
+void Agent::update(float dt) {
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right)) {
-        xpos += 5.f;
+        xpos += 200.f * dt;
     }
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left)) {
-        xpos -= 5.f;
+        xpos -= 200.f * dt;
     }
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Up)) {
-        ypos -= 5.f;
+        ypos -= 200.f * dt;
     }
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Down)) {
-        ypos += 5.f;
+        ypos += 200.f * dt;
     }
     shape.setPosition({xpos, ypos});
 }
