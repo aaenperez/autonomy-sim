@@ -27,3 +27,22 @@ void Agent::draw(sf::RenderWindow& window) {
     window.draw(shape);
 
 }
+
+bool Agent::collidesWith(Obstacle& obstacle) {
+    return (xpos  < obstacle.xpos + obstacle.width &&
+            xpos + 40.f > obstacle.xpos &&
+            ypos < obstacle.ypos + obstacle.height &&
+            ypos + 40.f > obstacle.ypos);
+}
+
+float Agent::getX() {
+    return xpos;
+}
+float Agent::getY() {
+    return ypos;
+}
+
+void Agent::setPos(float x, float y) {
+    xpos = x;
+    ypos = y;
+}

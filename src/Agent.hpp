@@ -1,6 +1,7 @@
 #pragma once
 
 #include <SFML/Graphics.hpp>
+#include "Obstacle.hpp"
 
 class Agent {
 public:
@@ -10,6 +11,12 @@ public:
     void update(float deltaTime);
     // draw method
     void draw(sf::RenderWindow& window);
+
+    bool collidesWith(Obstacle &obstacle);
+
+    float getX();
+    float getY();
+    void setPos(float x, float y);
 
     
 private:

@@ -8,5 +8,5 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # Find SFML 3 (installed via Homebrew)
 find_package(SFML 3 REQUIRED COMPONENTS Graphics Window System)
 
-add_executable(autonomy_sim src/main.cpp src/Agent.cpp)
+add_executable(autonomy_sim src/main.cpp src/Agent.cpp src/Obstacle.cpp)
 target_link_libraries(autonomy_sim PRIVATE SFML::Graphics SFML::Window SFML::System)
