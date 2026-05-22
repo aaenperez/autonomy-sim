@@ -3,6 +3,7 @@
 #include "Obstacle.hpp"
 #include "Lidar.hpp"
 #include "GPS.hpp"
+#include "IMU.hpp"
 #include <iostream>
 
 int main() {
@@ -18,6 +19,7 @@ int main() {
     }; 
     Lidar lidar(200.f, 360);
     GPS gps(5.f);
+    IMU imu(0.01f);
 
     // Main loop - runs once per frame until window closes
     while (window.isOpen()) {
@@ -35,6 +37,8 @@ int main() {
         sf::Vector2f noisyPos = gps.read({agent.getX() + 20.f, agent.getY() + 20.f});
         std::cout << "GPS: " << noisyPos.x << ", " << noisyPos.y << "\n";
         lidar.update(sf::Vector2f{agent.getX() + 20.f, agent.getY() + 20.f}, obstacles);
+        sf::Vector2f imuReading = imu.read({0.f, 0.f});
+        std::cout << "IMU: " << imuReading.x << ", " << imuReading.y << "\n";
 
 
         if (agent.collidesWith(obstacles[0])) {
