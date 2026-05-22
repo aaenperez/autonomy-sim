@@ -2,6 +2,7 @@
 #include "Agent.hpp"
 #include "Obstacle.hpp"
 #include "Lidar.hpp"
+#include "GPS.hpp"
 #include <iostream>
 
 int main() {
@@ -16,6 +17,7 @@ int main() {
         Obstacle(300.f, 200.f, 100.f, 100.f)
     }; 
     Lidar lidar(200.f, 360);
+    GPS gps(5.f);
 
     // Main loop - runs once per frame until window closes
     while (window.isOpen()) {
@@ -30,6 +32,8 @@ int main() {
         float agentX = agent.getX();
         float agentY = agent.getY();
         agent.update(dt);
+        sf::Vector2f noisyPos = gps.read({agent.getX() + 20.f, agent.getY() + 20.f});
+        std::cout << "GPS: " << noisyPos.x << ", " << noisyPos.y << "\n";
         lidar.update(sf::Vector2f{agent.getX() + 20.f, agent.getY() + 20.f}, obstacles);
 
 
