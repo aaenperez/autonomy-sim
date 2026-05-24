@@ -4,6 +4,7 @@
 #include "Lidar.hpp"
 #include "GPS.hpp"
 #include "IMU.hpp"
+#include "SensorManager.hpp"
 #include <iostream>
 
 int main() {
@@ -18,8 +19,9 @@ int main() {
         Obstacle(300.f, 200.f, 100.f, 100.f)
     }; 
     Lidar lidar(200.f, 360);
-    GPS gps(5.f);
-    IMU imu(0.01f);
+    SensorManager sensorManager;
+    sensorManager.addSensor(std::make_unique<GPS>(5.f));
+    sensorManager.addSensor(std::make_unique<IMU>(0.01f));
 
     // Main loop - runs once per frame until window closes
     while (window.isOpen()) {
@@ -34,11 +36,8 @@ int main() {
         float agentX = agent.getX();
         float agentY = agent.getY();
         agent.update(dt);
-        sf::Vector2f noisyPos = gps.read({agent.getX() + 20.f, agent.getY() + 20.f});
-        std::cout << "GPS: " << noisyPos.x << ", " << noisyPos.y << "\n";
         lidar.update(sf::Vector2f{agent.getX() + 20.f, agent.getY() + 20.f}, obstacles);
-        sf::Vector2f imuReading = imu.read({0.f, 0.f});
-        std::cout << "IMU: " << imuReading.x << ", " << imuReading.y << "\n";
+        sensorManager.updateAll({agent.getX() + 20.f, agent.getY() + 20.f});
 
 
         if (agent.collidesWith(obstacles[0])) {
