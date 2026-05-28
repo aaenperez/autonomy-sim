@@ -3,7 +3,8 @@
 Agent::Agent(float x, float y) {
     xpos = x;
     ypos = y;
-    shape.setRadius(20.f);
+    shape.setRadius(10.f);
+    shape.setOrigin({10.f, 10.f});
     shape.setFillColor(sf::Color::Blue);
     shape.setPosition({xpos, ypos});
 }
@@ -29,10 +30,10 @@ void Agent::draw(sf::RenderWindow& window) {
 }
 
 bool Agent::collidesWith(Obstacle& obstacle) {
-    return (xpos  < obstacle.xpos + obstacle.width &&
-            xpos + 40.f > obstacle.xpos &&
-            ypos < obstacle.ypos + obstacle.height &&
-            ypos + 40.f > obstacle.ypos);
+    return (xpos - 10.f < obstacle.xpos + obstacle.width &&
+            xpos + 10.f > obstacle.xpos &&
+            ypos - 10.f < obstacle.ypos + obstacle.height &&
+            ypos + 10.f > obstacle.ypos);
 }
 
 float Agent::getX() {
