@@ -6,6 +6,7 @@
 #include "IMU.hpp"
 #include "SensorManager.hpp"
 #include <iostream>
+#include "Pathfinder.hpp"
 
 int main() {
     sf::RenderWindow window(sf::VideoMode({1200u, 800u}), "Autonomy Sim");
@@ -14,14 +15,18 @@ int main() {
 
     Agent agent(400.f, 300.f);
     std::vector<Obstacle> obstacles = {
-        Obstacle(300.f, 200.f, 80.f, 80.f)
+        Obstacle(550.f, 300.f, 80.f, 80.f)
     };
-    Lidar lidar(200.f, 360);
+    Lidar lidar(100.f, 360);
     SensorManager sensorManager;
     sensorManager.addSensor(std::make_unique<GPS>(5.f));
     sensorManager.addSensor(std::make_unique<IMU>(0.01f));
 
     GPS gps(5.f);
+    Pathfinder pathfinder(60, 40, 20);
+    pathfinder.buildGrid(obstacles);
+    sf::Vector2f goal(900.f, 500.f);
+    std::vector<sf::Vector2f> path = pathfinder.findPath({agent.getX(), agent.getY()}, goal);
 
     sf::Font font;
     font.openFromFile("../assets/Helvetica.ttc");
@@ -57,6 +62,16 @@ int main() {
 
         window.clear(sf::Color::Black);
         obstacles[0].draw(window);
+        for (auto& point : path) {
+            sf::RectangleShape cell({20.f, 20.f});
+            cell.setPosition(point);
+            cell.setFillColor(sf::Color(0, 100, 255, 100));
+            window.draw(cell);
+        }
+        sf::CircleShape goalDot(8.f);
+        goalDot.setFillColor(sf::Color::Magenta);
+        goalDot.setPosition(goal);
+        window.draw(goalDot);
         lidar.draw(window, sf::Vector2f{agent.getX(), agent.getY()});
         window.draw(gpsDot);
         window.draw(gpsText);
