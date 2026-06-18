@@ -19,10 +19,10 @@ int main() {
     };
     Lidar lidar(100.f, 360);
     SensorManager sensorManager;
-    sensorManager.addSensor(std::make_unique<GPS>(5.f));
+    auto gpsSensor = std::make_unique<GPS>(5.f);
+    GPS* gps = gpsSensor.get();   // non-owning pointer for direct reads in main
+    sensorManager.addSensor(std::move(gpsSensor));
     sensorManager.addSensor(std::make_unique<IMU>(0.01f));
-
-    GPS gps(5.f);
     Pathfinder pathfinder(60, 40, 20);
     pathfinder.buildGrid(obstacles);
     sf::Vector2f goal(900.f, 500.f);
@@ -51,7 +51,7 @@ int main() {
         lidar.update(sf::Vector2f{agent.getX(), agent.getY()}, obstacles);
         sensorManager.updateAll({agent.getX(), agent.getY()});
 
-        sf::Vector2f noisyPos = gps.read({agent.getX(), agent.getY()});
+        sf::Vector2f noisyPos = gps->read({agent.getX(), agent.getY()});
         gpsDot.setPosition(noisyPos);
         gpsText.setString("GPS: " + std::to_string(noisyPos.x) + ", " + std::to_string(noisyPos.y));
         gpsText.setPosition({10.f, 10.f});
@@ -64,6 +64,7 @@ int main() {
         obstacles[0].draw(window);
         for (auto& point : path) {
             sf::RectangleShape cell({20.f, 20.f});
+            cell.setOrigin({10.f, 10.f});   // waypoints are cell centers now
             cell.setPosition(point);
             cell.setFillColor(sf::Color(0, 100, 255, 100));
             window.draw(cell);

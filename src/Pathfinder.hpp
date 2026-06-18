@@ -2,6 +2,8 @@
 #include <SFML/Graphics.hpp>
 #include <vector>
 #include "Obstacle.hpp"
+#include <algorithm>
+#include <cmath>
 
 struct Node {
     int gx, gy;

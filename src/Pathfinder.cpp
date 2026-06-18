@@ -72,7 +72,8 @@ std::vector<sf::Vector2f> Pathfinder::findPath(sf::Vector2f start, sf::Vector2f 
         if (current == goalNode) {
             std::vector<sf::Vector2f> path;
             while (current != nullptr) {
-                path.push_back({current->gx * (float)cellSize, current->gy * (float)cellSize});
+                path.push_back({current->gx * (float)cellSize + cellSize / 2.f,
+                                current->gy * (float)cellSize + cellSize / 2.f});
                 current = current->parent;
             }
             std::reverse(path.begin(), path.end());

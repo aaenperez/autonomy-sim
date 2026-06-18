@@ -11,6 +11,8 @@ public:
     void update(float deltaTime);
     // draw method
     void draw(sf::RenderWindow& window);
+    
+    void moveToward(sf::Vector2f target, float dt);
 
     bool collidesWith(Obstacle &obstacle);
 
