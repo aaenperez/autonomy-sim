@@ -1,4 +1,5 @@
 #include "Agent.hpp"
+#include <cmath>
 
 Agent::Agent(float x, float y) {
     xpos = x;
@@ -24,6 +25,22 @@ void Agent::update(float dt) {
     }
     shape.setPosition({xpos, ypos});
 }
+void Agent::moveToward(sf::Vector2f target, float dt) {
+    float dx = target.x - xpos;
+    float dy = target.y - ypos;
+    float length = std::sqrt(dx * dx + dy * dy);
+
+    // Already on top of the target — don't divide by ~0, just stop.
+    if (length < 1.f) return;
+
+    float dirX = dx / length;   // unit vector: direction only, length 1
+    float dirY = dy / length;
+
+    xpos += dirX * 200.f * dt;  // 200 px/s, same speed as keyboard movement
+    ypos += dirY * 200.f * dt;
+    shape.setPosition({xpos, ypos});
+}
+
 void Agent::draw(sf::RenderWindow& window) {
     window.draw(shape);
 

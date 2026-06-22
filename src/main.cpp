@@ -25,8 +25,9 @@ int main() {
     sensorManager.addSensor(std::make_unique<IMU>(0.01f));
     Pathfinder pathfinder(60, 40, 20);
     pathfinder.buildGrid(obstacles);
-    sf::Vector2f goal(900.f, 500.f);
+    sf::Vector2f goal(900.f, 360.f);
     std::vector<sf::Vector2f> path = pathfinder.findPath({agent.getX(), agent.getY()}, goal);
+    int waypointIndex = 0;   // which waypoint in `path` we're driving toward
 
     sf::Font font;
     font.openFromFile("../assets/Helvetica.ttc");
@@ -48,6 +49,20 @@ int main() {
         float agentX = agent.getX();
         float agentY = agent.getY();
         agent.update(dt);
+
+        // --- Autonomous waypoint following ---
+        if (waypointIndex < (int)path.size()) {
+            sf::Vector2f target = path[waypointIndex];
+            agent.moveToward(target, dt);
+
+            // reached this waypoint? advance to the next one
+            float dx = target.x - agent.getX();
+            float dy = target.y - agent.getY();
+            if (std::sqrt(dx * dx + dy * dy) < 5.f) {
+                waypointIndex++;
+            }
+        }
+
         lidar.update(sf::Vector2f{agent.getX(), agent.getY()}, obstacles);
         sensorManager.updateAll({agent.getX(), agent.getY()});
 
@@ -62,19 +77,19 @@ int main() {
 
         window.clear(sf::Color::Black);
         obstacles[0].draw(window);
-        for (auto& point : path) {
-            sf::RectangleShape cell({20.f, 20.f});
-            cell.setOrigin({10.f, 10.f});   // waypoints are cell centers now
-            cell.setPosition(point);
-            cell.setFillColor(sf::Color(0, 100, 255, 100));
-            window.draw(cell);
-        }
+        // Path visualization hidden for now — re-enable to debug pathfinding
+        // for (auto& point : path) {
+        //     sf::RectangleShape cell({20.f, 20.f});
+        //     cell.setOrigin({10.f, 10.f});   // waypoints are cell centers now
+        //     cell.setPosition(point);
+        //     cell.setFillColor(sf::Color(0, 100, 255, 100));
+        //     window.draw(cell);
+        // }
         sf::CircleShape goalDot(8.f);
         goalDot.setFillColor(sf::Color::Magenta);
         goalDot.setPosition(goal);
         window.draw(goalDot);
         lidar.draw(window, sf::Vector2f{agent.getX(), agent.getY()});
-        window.draw(gpsDot);
         window.draw(gpsText);
         agent.draw(window);
         window.display();

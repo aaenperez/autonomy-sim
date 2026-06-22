@@ -39,9 +39,10 @@ void Lidar::update(sf::Vector2f center, std::vector<Obstacle>& obstacles) {
 
 void Lidar::draw(sf::RenderWindow& window, sf::Vector2f center) {
     for (int i = 0; i < numRays; i++) {
+        sf::Color rayColor(80, 140, 80, 120);   // dull, semi-transparent green
         sf::Vertex line[2] = {
-            sf::Vertex{center, sf::Color::Green},
-            sf::Vertex{endpoints[i], sf::Color::Green}
+            sf::Vertex{center, rayColor},
+            sf::Vertex{endpoints[i], rayColor}
         };
         window.draw(line, 2, sf::PrimitiveType::Lines);
     }
