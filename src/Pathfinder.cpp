@@ -18,13 +18,14 @@ Pathfinder::Pathfinder(int gw, int gh, int cS) {
 
 void Pathfinder::buildGrid(std::vector<Obstacle>& obstacles) {
     for (Obstacle& o : obstacles) {
-        int startX = o.xpos / cellSize;
-        int endX = (o.xpos + o.width) / cellSize;
-        int startY = o.ypos / cellSize;
-        int endY = (o.ypos + o.height) / cellSize;
+        const float radius = 10.f;   // agent radius — cells this close are unsafe for its center
+        int startX = std::floor((o.xpos - radius) / cellSize);
+        int endX   = std::ceil((o.xpos + o.width + radius) / cellSize);
+        int startY = std::floor((o.ypos - radius) / cellSize);
+        int endY   = std::ceil((o.ypos + o.height + radius) / cellSize);
 
-        for (int x = startX; x <= endX; x++) {
-            for (int y = startY; y <= endY; y++) {
+        for (int x = startX; x < endX; x++) {
+            for (int y = startY; y < endY; y++) {
                 if (x >= 0 && x < gridWidth && y >= 0 && y < gridHeight) {
                     grid[x][y].blocked = true;
                 }
@@ -92,7 +93,8 @@ std::vector<sf::Vector2f> Pathfinder::findPath(sf::Vector2f start, sf::Vector2f 
                 if (neighbor->blocked) continue;
                 if (std::find(closedList.begin(), closedList.end(), neighbor) != closedList.end()) continue;
 
-                float newG = current->g + 1.f;
+                float stepCost = (dx != 0 && dy != 0) ? 1.414f : 1.f;
+                float newG = current->g + stepCost;
                 float newH = std::sqrt(std::pow(nx - goalX, 2) + std::pow(ny - goalY, 2));
                 float newF = newG + newH;
 
