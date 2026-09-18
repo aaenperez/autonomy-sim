@@ -7,6 +7,7 @@
 #include "SensorManager.hpp"
 #include <iostream>
 #include "Pathfinder.hpp"
+#include "KalmanFilter1D.hpp"
 
 int main() {
     sf::RenderWindow window(sf::VideoMode({1200u, 800u}), "Autonomy Sim");
@@ -35,8 +36,9 @@ int main() {
     gpsText.setCharacterSize(14);
     gpsText.setFillColor(sf::Color::Yellow);
 
-    sf::CircleShape gpsDot(4.f);
-    gpsDot.setFillColor(sf::Color::Yellow);
+    sf::CircleShape goalDot(8.f);
+    goalDot.setFillColor(sf::Color::Magenta);
+    goalDot.setPosition(goal);
 
     while (window.isOpen()) {
         while (const std::optional event = window.pollEvent()) {
@@ -48,14 +50,11 @@ int main() {
         float dt = clock.restart().asSeconds();
         float agentX = agent.getX();
         float agentY = agent.getY();
-        agent.update(dt);
 
-        // --- Autonomous waypoint following ---
         if (waypointIndex < (int)path.size()) {
             sf::Vector2f target = path[waypointIndex];
             agent.moveToward(target, dt);
 
-            // reached this waypoint? advance to the next one
             float dx = target.x - agent.getX();
             float dy = target.y - agent.getY();
             if (std::sqrt(dx * dx + dy * dy) < 5.f) {
@@ -63,31 +62,17 @@ int main() {
             }
         }
 
-        lidar.update(sf::Vector2f{agent.getX(), agent.getY()}, obstacles);
-        sensorManager.updateAll({agent.getX(), agent.getY()});
-
-        sf::Vector2f noisyPos = gps->read({agent.getX(), agent.getY()});
-        gpsDot.setPosition(noisyPos);
-        gpsText.setString("GPS: " + std::to_string(noisyPos.x) + ", " + std::to_string(noisyPos.y));
-        gpsText.setPosition({10.f, 10.f});
-
         if (agent.collidesWith(obstacles[0])) {
             agent.setPos(agentX, agentY);
         }
 
+        lidar.update(sf::Vector2f{agent.getX(), agent.getY()}, obstacles);
+        sf::Vector2f noisyPos = gps->read({agent.getX(), agent.getY()});
+        gpsText.setString("GPS: " + std::to_string(noisyPos.x) + ", " + std::to_string(noisyPos.y));
+        gpsText.setPosition({10.f, 10.f});
+
         window.clear(sf::Color::Black);
         obstacles[0].draw(window);
-        // Path visualization hidden for now — re-enable to debug pathfinding
-        // for (auto& point : path) {
-        //     sf::RectangleShape cell({20.f, 20.f});
-        //     cell.setOrigin({10.f, 10.f});   // waypoints are cell centers now
-        //     cell.setPosition(point);
-        //     cell.setFillColor(sf::Color(0, 100, 255, 100));
-        //     window.draw(cell);
-        // }
-        sf::CircleShape goalDot(8.f);
-        goalDot.setFillColor(sf::Color::Magenta);
-        goalDot.setPosition(goal);
         window.draw(goalDot);
         lidar.draw(window, sf::Vector2f{agent.getX(), agent.getY()});
         window.draw(gpsText);

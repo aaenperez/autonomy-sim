@@ -69,3 +69,6 @@ Testing/
 .cache/
 
 build/ 
+# Local assistant/editor context (not for publication)
+CLAUDE.md
+.claude/
