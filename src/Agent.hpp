@@ -15,10 +15,12 @@ public:
     void moveToward(sf::Vector2f target, float dt);
 
     bool collidesWith(Obstacle &obstacle);
+    sf::Vector2f getVelocity();
 
     float getX();
     float getY();
     void setPos(float x, float y);
+    void stop();
 
     
 private:
@@ -26,4 +28,5 @@ private:
     float xpos;
     float ypos;
     sf::CircleShape shape;
+    sf::Vector2f velocity{0.f, 0.f};
 };

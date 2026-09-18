@@ -6,6 +6,7 @@
 #include "IMU.hpp"
 #include "SensorManager.hpp"
 #include <iostream>
+#include <fstream>
 #include "Pathfinder.hpp"
 #include "KalmanFilter1D.hpp"
 
@@ -30,6 +31,12 @@ int main() {
     std::vector<sf::Vector2f> path = pathfinder.findPath({agent.getX(), agent.getY()}, goal);
     int waypointIndex = 0;   // which waypoint in `path` we're driving toward
 
+    KalmanFilter1D kfX(agent.getX(), 1.f, 0.5f);
+    KalmanFilter1D kfY(agent.getY(), 1.f, 0.5f);
+    float gpsStdDev = 5.f;
+    float gpsVariance = gpsStdDev * gpsStdDev;
+
+
     sf::Font font;
     font.openFromFile("../assets/Helvetica.ttc");
     sf::Text gpsText(font);
@@ -39,6 +46,11 @@ int main() {
     sf::CircleShape goalDot(8.f);
     goalDot.setFillColor(sf::Color::Magenta);
     goalDot.setPosition(goal);
+
+    std::ofstream logFile("kalman_log.csv");
+    logFile << "time,trueX,trueY,gpsX,gpsY,kfX,kfY\n";
+    float logTimer = 0.f;
+    float elapsedTime = 0.f;
 
     while (window.isOpen()) {
         while (const std::optional event = window.pollEvent()) {
@@ -61,14 +73,40 @@ int main() {
                 waypointIndex++;
             }
         }
+        else {
+            agent.stop();
+        }
 
         if (agent.collidesWith(obstacles[0])) {
             agent.setPos(agentX, agentY);
         }
 
         lidar.update(sf::Vector2f{agent.getX(), agent.getY()}, obstacles);
+
+        kfX.predict(agent.getVelocity().x, dt);
+        kfY.predict(agent.getVelocity().y, dt);
+
         sf::Vector2f noisyPos = gps->read({agent.getX(), agent.getY()});
-        gpsText.setString("GPS: " + std::to_string(noisyPos.x) + ", " + std::to_string(noisyPos.y));
+
+        kfX.update(noisyPos.x, gpsVariance);
+        kfY.update(noisyPos.y, gpsVariance);
+
+        sf::Vector2f filteredPos = {kfX.getEstimate(), kfY.getEstimate()};
+
+        elapsedTime += dt;
+        logTimer += dt;
+        if (logTimer >= 0.1f) {
+            logFile << elapsedTime << ","
+                     << agent.getX() << "," << agent.getY() << ","
+                     << noisyPos.x << "," << noisyPos.y << ","
+                     << filteredPos.x << "," << filteredPos.y << "\n";
+            logTimer = 0.f;
+        }
+
+        gpsText.setString(
+            "GPS:   " + std::to_string(noisyPos.x) + ", " + std::to_string(noisyPos.y) + "\n" +
+            "KF:    " + std::to_string(filteredPos.x) + ", " + std::to_string(filteredPos.y)
+        );
         gpsText.setPosition({10.f, 10.f});
 
         window.clear(sf::Color::Black);
@@ -79,5 +117,6 @@ int main() {
         agent.draw(window);
         window.display();
     }
+    logFile.close();
     return 0;
 }
