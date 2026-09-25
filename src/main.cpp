@@ -17,14 +17,19 @@ int main() {
 
     Agent agent(400.f, 300.f);
     std::vector<Obstacle> obstacles = {
-        Obstacle(550.f, 300.f, 80.f, 80.f)
+        Obstacle(600.f, 200.f, 250.f, 40.f)
     };
     Lidar lidar(100.f, 360);
     SensorManager sensorManager;
+
     auto gpsSensor = std::make_unique<GPS>(5.f);
     GPS* gps = gpsSensor.get();   // non-owning pointer for direct reads in main
     sensorManager.addSensor(std::move(gpsSensor));
-    sensorManager.addSensor(std::make_unique<IMU>(0.01f));
+
+    auto imuSensor = std::make_unique<IMU>(0.5f);
+    IMU* imu = imuSensor.get();
+    sensorManager.addSensor(std::move(imuSensor));
+
     Pathfinder pathfinder(60, 40, 20);
     pathfinder.buildGrid(obstacles);
     sf::Vector2f goal(900.f, 360.f);
@@ -35,6 +40,8 @@ int main() {
     KalmanFilter1D kfY(agent.getY(), 1.f, 0.5f);
     float gpsStdDev = 5.f;
     float gpsVariance = gpsStdDev * gpsStdDev;
+
+    sf::Vector2f filteredPos = {kfX.getEstimate(), kfY.getEstimate()};
 
 
     sf::Font font;
@@ -48,7 +55,7 @@ int main() {
     goalDot.setPosition(goal);
 
     std::ofstream logFile("kalman_log.csv");
-    logFile << "time,trueX,trueY,gpsX,gpsY,kfX,kfY\n";
+    logFile << "time,trueX,trueY,gpsX,gpsY,kfX,kfY,trueVx,trueVy,imuVx,imuVy\n";
     float logTimer = 0.f;
     float elapsedTime = 0.f;
 
@@ -65,10 +72,10 @@ int main() {
 
         if (waypointIndex < (int)path.size()) {
             sf::Vector2f target = path[waypointIndex];
-            agent.moveToward(target, dt);
+            agent.moveToward(target, filteredPos, dt);
 
-            float dx = target.x - agent.getX();
-            float dy = target.y - agent.getY();
+            float dx = target.x - filteredPos.x;
+            float dy = target.y - filteredPos.y;
             if (std::sqrt(dx * dx + dy * dy) < 5.f) {
                 waypointIndex++;
             }
@@ -83,15 +90,17 @@ int main() {
 
         lidar.update(sf::Vector2f{agent.getX(), agent.getY()}, obstacles);
 
-        kfX.predict(agent.getVelocity().x, dt);
-        kfY.predict(agent.getVelocity().y, dt);
+        sf::Vector2f imuVel = imu->read(agent.getVelocity());
+
+        kfX.predict(imuVel.x, dt);
+        kfY.predict(imuVel.y, dt);
 
         sf::Vector2f noisyPos = gps->read({agent.getX(), agent.getY()});
 
         kfX.update(noisyPos.x, gpsVariance);
         kfY.update(noisyPos.y, gpsVariance);
 
-        sf::Vector2f filteredPos = {kfX.getEstimate(), kfY.getEstimate()};
+        filteredPos = {kfX.getEstimate(), kfY.getEstimate()};
 
         elapsedTime += dt;
         logTimer += dt;
@@ -99,7 +108,10 @@ int main() {
             logFile << elapsedTime << ","
                      << agent.getX() << "," << agent.getY() << ","
                      << noisyPos.x << "," << noisyPos.y << ","
-                     << filteredPos.x << "," << filteredPos.y << "\n";
+                    << filteredPos.x << "," << filteredPos.y << ","
+                    << agent.getVelocity().x << "," << agent.getVelocity().y << ","
+                    << imuVel.x << "," << imuVel.y << "\n";
+
             logTimer = 0.f;
         }
 

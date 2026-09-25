@@ -12,7 +12,7 @@ public:
     // draw method
     void draw(sf::RenderWindow& window);
     
-    void moveToward(sf::Vector2f target, float dt);
+    void moveToward(sf::Vector2f target, sf::Vector2f estimatedPos, float dt);
 
     bool collidesWith(Obstacle &obstacle);
     sf::Vector2f getVelocity();

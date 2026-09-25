@@ -25,9 +25,9 @@ void Agent::update(float dt) {
     }
     shape.setPosition({xpos, ypos});
 }
-void Agent::moveToward(sf::Vector2f target, float dt) {
-    float dx = target.x - xpos;
-    float dy = target.y - ypos;
+void Agent::moveToward(sf::Vector2f target, sf::Vector2f estimatedPos, float dt) {
+    float dx = target.x - estimatedPos.x;
+    float dy = target.y - estimatedPos.y;
     float length = std::sqrt(dx * dx + dy * dy);
 
     // Already on top of the target — don't divide by ~0, just stop.
