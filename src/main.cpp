@@ -17,7 +17,11 @@ int main() {
 
     Agent agent(400.f, 300.f);
     std::vector<Obstacle> obstacles = {
-        Obstacle(600.f, 200.f, 250.f, 40.f)
+        Obstacle(600.f, 200.f, 250.f,  40.f),   // middle wall   (40 wide, 250 tall)
+        Obstacle(150.f, 150.f,  40.f, 250.f),   // A: top-left   (250 wide, 40 tall)
+        Obstacle(200.f, 550.f, 150.f, 150.f),   // B: block      (150 x 150)
+        Obstacle(500.f, 600.f,  40.f, 300.f),   // C: bottom     (300 wide, 40 tall)
+        Obstacle(900.f,  80.f, 220.f,  40.f)    // D: top-right  (40 wide, 220 tall)
     };
     Lidar lidar(100.f, 360);
     SensorManager sensorManager;
@@ -32,8 +36,15 @@ int main() {
 
     Pathfinder pathfinder(60, 40, 20);
     pathfinder.buildGrid(obstacles);
-    sf::Vector2f goal(900.f, 360.f);
-    std::vector<sf::Vector2f> path = pathfinder.findPath({agent.getX(), agent.getY()}, goal);
+    // Patrol route: visit each goal in order, then loop back to the first
+    std::vector<sf::Vector2f> goals = {
+        {1050.f, 150.f},   // G1: top-right, behind wall D
+        {1050.f, 700.f},   // G2: bottom-right (future jamming area)
+        {100.f,  450.f},   // G3: left, between A and B
+        {400.f,  300.f}    // back to start
+    };
+    int goalIndex = 0;     // which goal in `goals` we're heading to
+    std::vector<sf::Vector2f> path = pathfinder.findPath({agent.getX(), agent.getY()}, goals[goalIndex]);
     int waypointIndex = 0;   // which waypoint in `path` we're driving toward
 
     Eigen::Vector4f x0(agent.getX(), agent.getY(), 0.0f, 0.0f);
@@ -81,7 +92,8 @@ int main() {
 
     sf::CircleShape goalDot(8.f);
     goalDot.setFillColor(sf::Color::Magenta);
-    goalDot.setPosition(goal);
+    goalDot.setOrigin({8.f, 8.f});   // center the dot on the goal (default origin is the top-left corner)
+    goalDot.setPosition(goals[goalIndex]);
 
     sf::CircleShape ellipse(1.f);                        // a circle of radius 1
     ellipse.setOrigin({1.f, 1.f});                       // rotate/stretch around its center, not its corner
@@ -114,11 +126,19 @@ int main() {
             }
         }
         else {
-            agent.stop();
+            // Reached the current goal: move on to the next one (wrapping around) and plan a new path.
+            // Plan from the filter's estimate, since that's all a real robot knows about where it is.
+            goalIndex = (goalIndex + 1) % goals.size();
+            path = pathfinder.findPath(filteredPos, goals[goalIndex]);
+            waypointIndex = 0;
+            goalDot.setPosition(goals[goalIndex]);
         }
 
-        if (agent.collidesWith(obstacles[0])) {
-            agent.setPos(agentX, agentY);
+        for (Obstacle& o : obstacles) {
+            if (agent.collidesWith(o)) {
+                agent.setPos(agentX, agentY);   // undo this frame's move
+                break;                          // already safe; no need to check the rest
+            }
         }
 
         lidar.update(sf::Vector2f{agent.getX(), agent.getY()}, obstacles);
@@ -169,7 +189,9 @@ int main() {
         ellipse.setPosition(filteredPos);          // center it on the filter's guess
 
         window.clear(sf::Color::Black);
-        obstacles[0].draw(window);
+        for (Obstacle& o : obstacles) {
+            o.draw(window);
+        }
         window.draw(goalDot);
         
         lidar.draw(window, sf::Vector2f{agent.getX(), agent.getY()});
