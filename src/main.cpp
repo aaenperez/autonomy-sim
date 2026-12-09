@@ -8,7 +8,7 @@
 #include <iostream>
 #include <fstream>
 #include "Pathfinder.hpp"
-#include "KalmanFilter1D.hpp"
+#include "KalmanFilter2D.hpp"
 
 int main() {
     sf::RenderWindow window(sf::VideoMode({1200u, 800u}), "Autonomy Sim");
@@ -36,12 +36,41 @@ int main() {
     std::vector<sf::Vector2f> path = pathfinder.findPath({agent.getX(), agent.getY()}, goal);
     int waypointIndex = 0;   // which waypoint in `path` we're driving toward
 
-    KalmanFilter1D kfX(agent.getX(), 1.f, 0.5f);
-    KalmanFilter1D kfY(agent.getY(), 1.f, 0.5f);
+    Eigen::Vector4f x0(agent.getX(), agent.getY(), 0.0f, 0.0f);
+
+    Eigen::Matrix4f P0 = Eigen::Matrix4f::Zero();
+    P0(0,0) = 1;
+    P0(1,1) = 1;
+    P0(2,2) = 100;
+    P0(3,3) = 100;
+
+    Eigen::Matrix4f Q0 = Eigen::Matrix4f::Zero();
+    Q0(0,0) = 0.5f;
+    Q0(1,1) = 0.5f;
+    Q0(2,2) = 10;
+    Q0(3,3) = 10;
+
+    KalmanFilter2D kf(x0, P0, Q0);
+
     float gpsStdDev = 5.f;
     float gpsVariance = gpsStdDev * gpsStdDev;
 
-    sf::Vector2f filteredPos = {kfX.getEstimate(), kfY.getEstimate()};
+    Eigen::Matrix<float, 2, 4> Hgps;
+    Hgps << 1,0,0,0,
+            0,1,0,0;
+    Eigen::Matrix<float,2,2> Rgps;
+    Rgps << gpsVariance,0,
+            0,gpsVariance;
+    
+    float imuVariance = 5.f * 5.f;
+    Eigen::Matrix<float,2,4> Himu;
+    Himu << 0,0,1,0,
+            0,0,0,1;
+    Eigen::Matrix<float,2,2> Rimu;
+    Rimu << imuVariance, 0,
+            0, imuVariance;
+
+    sf::Vector2f filteredPos = {kf.getEstimate()(0), kf.getEstimate()(1)};
 
 
     sf::Font font;
@@ -92,15 +121,13 @@ int main() {
 
         sf::Vector2f imuVel = imu->read(agent.getVelocity());
 
-        kfX.predict(imuVel.x, dt);
-        kfY.predict(imuVel.y, dt);
-
         sf::Vector2f noisyPos = gps->read({agent.getX(), agent.getY()});
 
-        kfX.update(noisyPos.x, gpsVariance);
-        kfY.update(noisyPos.y, gpsVariance);
+        kf.predict(dt);
+        kf.update(Eigen::Vector2f(noisyPos.x, noisyPos.y), Hgps, Rgps);
+        kf.update(Eigen::Vector2f(imuVel.x, imuVel.y), Himu, Rimu);
 
-        filteredPos = {kfX.getEstimate(), kfY.getEstimate()};
+        filteredPos = {kf.getEstimate()(0), kf.getEstimate()(1)};
 
         elapsedTime += dt;
         logTimer += dt;
