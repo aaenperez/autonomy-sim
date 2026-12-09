@@ -6,8 +6,7 @@ public:
     KalmanFilter2D(Eigen::Vector4f initialX, Eigen::Matrix4f initialP, Eigen::Matrix4f processNoise);
 
     void predict(float dt);
-    void update();                    // placeholder, gets parameters later
-
+    void update(const Eigen::Vector2f& z, const Eigen::Matrix<float, 2, 4>& H, const Eigen::Matrix2f& R);
     Eigen::Vector4f getEstimate();
     Eigen::Matrix4f getCovariance();
 
