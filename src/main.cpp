@@ -83,6 +83,10 @@ int main() {
     goalDot.setFillColor(sf::Color::Magenta);
     goalDot.setPosition(goal);
 
+    sf::CircleShape ellipse(1.f);                        // a circle of radius 1
+    ellipse.setOrigin({1.f, 1.f});                       // rotate/stretch around its center, not its corner
+    ellipse.setFillColor(sf::Color(255, 255, 0, 60));    // see-through yellow (60 of 255 = mostly transparent)
+
     std::ofstream logFile("kalman_log.csv");
     logFile << "time,trueX,trueY,gpsX,gpsY,kfX,kfY,trueVx,trueVy,imuVx,imuVy\n";
     float logTimer = 0.f;
@@ -129,6 +133,16 @@ int main() {
 
         filteredPos = {kf.getEstimate()(0), kf.getEstimate()(1)};
 
+        Eigen::Matrix2f Ppos = kf.getCovariance().block<2,2>(0,0);
+        Eigen::SelfAdjointEigenSolver<Eigen::Matrix2f> solver(Ppos);
+        Eigen::Vector2f evals = solver.eigenvalues();    // the two "how unsure" numbers
+        Eigen::Matrix2f evecs = solver.eigenvectors();   // the two directions, one per column
+
+        float longR = 3 * std::sqrt(evals(1));
+        float shortR = 3 * std::sqrt(evals(0));
+
+        float angle = std::atan2(evecs(1,1), evecs(0,1));
+
         elapsedTime += dt;
         logTimer += dt;
         if (logTimer >= 0.1f) {
@@ -144,16 +158,24 @@ int main() {
 
         gpsText.setString(
             "GPS:   " + std::to_string(noisyPos.x) + ", " + std::to_string(noisyPos.y) + "\n" +
-            "KF:    " + std::to_string(filteredPos.x) + ", " + std::to_string(filteredPos.y)
+            "KF:    " + std::to_string(filteredPos.x) + ", " + std::to_string(filteredPos.y) + "\n" +
+            "P:     varX " + std::to_string(Ppos(0,0)) + "  link " + std::to_string(Ppos(0,1)) +
+            "  varY " + std::to_string(Ppos(1,1))
         );
         gpsText.setPosition({10.f, 10.f});
+
+        ellipse.setScale({longR, shortR});         // stretch: length × width
+        ellipse.setRotation(sf::radians(angle));   // point the long side along the angle
+        ellipse.setPosition(filteredPos);          // center it on the filter's guess
 
         window.clear(sf::Color::Black);
         obstacles[0].draw(window);
         window.draw(goalDot);
+        
         lidar.draw(window, sf::Vector2f{agent.getX(), agent.getY()});
         window.draw(gpsText);
         agent.draw(window);
+        window.draw(ellipse);
         window.display();
     }
     logFile.close();
