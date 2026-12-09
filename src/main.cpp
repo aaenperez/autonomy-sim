@@ -95,6 +95,13 @@ int main() {
     goalDot.setOrigin({8.f, 8.f});   // center the dot on the goal (default origin is the top-left corner)
     goalDot.setPosition(goals[goalIndex]);
 
+    // GPS jamming zone: no GPS fixes while the agent's TRUE position is inside
+    sf::FloatRect jamZone({850.f, 350.f}, {300.f, 400.f});   // {left, top}, {width, height}
+
+    sf::RectangleShape jamZoneShape(jamZone.size);           // a drawable box the same size
+    jamZoneShape.setPosition(jamZone.position);
+    jamZoneShape.setFillColor(sf::Color(255, 0, 0, 40));     // faint see-through red
+
     sf::CircleShape ellipse(1.f);                        // a circle of radius 1
     ellipse.setOrigin({1.f, 1.f});                       // rotate/stretch around its center, not its corner
     ellipse.setFillColor(sf::Color(255, 255, 0, 60));    // see-through yellow (60 of 255 = mostly transparent)
@@ -148,7 +155,9 @@ int main() {
         sf::Vector2f noisyPos = gps->read({agent.getX(), agent.getY()});
 
         kf.predict(dt);
-        kf.update(Eigen::Vector2f(noisyPos.x, noisyPos.y), Hgps, Rgps);
+        if (!jamZone.contains({agent.getX(), agent.getY()})) {
+            kf.update(Eigen::Vector2f(noisyPos.x, noisyPos.y), Hgps, Rgps);
+        }
         kf.update(Eigen::Vector2f(imuVel.x, imuVel.y), Himu, Rimu);
 
         filteredPos = {kf.getEstimate()(0), kf.getEstimate()(1)};
@@ -189,6 +198,7 @@ int main() {
         ellipse.setPosition(filteredPos);          // center it on the filter's guess
 
         window.clear(sf::Color::Black);
+        window.draw(jamZoneShape);
         for (Obstacle& o : obstacles) {
             o.draw(window);
         }
