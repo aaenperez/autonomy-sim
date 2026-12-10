@@ -1,31 +1,31 @@
 #include "KalmanFilter2D.hpp"
 
-KalmanFilter2D::KalmanFilter2D(Eigen::Vector4f initialX, Eigen::Matrix4f initialP, Eigen::Matrix4f processNoise) {
+KalmanFilter2D::KalmanFilter2D(Vec6 initialX, Mat6 initialP, Mat6 processNoise) {
     x = initialX;
     P = initialP;
     Q = processNoise;
 }
 
 void KalmanFilter2D::predict(float dt) {
-    Eigen::Matrix4f F = Eigen::Matrix4f::Identity();
-    F(0,2) = dt;
+    Mat6 F = Mat6::Identity();   // everything stays the same by default (including the bias)...
+    F(0,2) = dt;                 // ...except position moves by velocity * dt
     F(1,3) = dt;
 
     x = F * x;
     P = F * P * F.transpose() + Q;
 }
-void KalmanFilter2D::update(const Eigen::Vector2f& z, const Eigen::Matrix<float, 2, 4>& H, const Eigen::Matrix2f& R) {
-    Eigen::Vector2f y = z - H * x; // the gap = gps reading - what i expected
-    Eigen::Matrix2f S = H * P * H.transpose() + R; // gps uncertainty + sensor noise
-    Eigen::Matrix<float, 4, 2> K = P * H.transpose() * S.inverse(); // my uncertainty / myuncertainty + sensor noise
+void KalmanFilter2D::update(const Eigen::Vector2f& z, const Eigen::Matrix<float, 2, 6>& H, const Eigen::Matrix2f& R) {
+    Eigen::Vector2f y = z - H * x; // the gap = sensor reading - what i expected
+    Eigen::Matrix2f S = H * P * H.transpose() + R; // my uncertainty + sensor noise
+    Eigen::Matrix<float, 6, 2> K = P * H.transpose() * S.inverse(); // my uncertainty / myuncertainty + sensor noise
     x = K * y + x;
-    P = (Eigen::Matrix4f::Identity() - K * H) * P;
+    P = (Mat6::Identity() - K * H) * P;
 }
 
-Eigen::Vector4f KalmanFilter2D::getEstimate() {
+Vec6 KalmanFilter2D::getEstimate() {
     return x;
 }
 
-Eigen::Matrix4f KalmanFilter2D::getCovariance() {
+Mat6 KalmanFilter2D::getCovariance() {
     return P;
 }

@@ -47,36 +47,42 @@ int main() {
     std::vector<sf::Vector2f> path = pathfinder.findPath({agent.getX(), agent.getY()}, goals[goalIndex]);
     int waypointIndex = 0;   // which waypoint in `path` we're driving toward
 
-    Eigen::Vector4f x0(agent.getX(), agent.getY(), 0.0f, 0.0f);
+    // State: [px, py, vx, vy, bx, by] — bx, by = IMU bias (how wrong the IMU's speed reading is)
+    Vec6 x0;
+    x0 << agent.getX(), agent.getY(), 0.f, 0.f, 0.f, 0.f;   // bias guess starts at 0: we don't know it yet
 
-    Eigen::Matrix4f P0 = Eigen::Matrix4f::Zero();
+    Mat6 P0 = Mat6::Zero();
     P0(0,0) = 1;
     P0(1,1) = 1;
     P0(2,2) = 100;
     P0(3,3) = 100;
+    P0(4,4) = 100;   // bias could be about ±10 px/s (√100) — honestly unknown at start
+    P0(5,5) = 100;
 
-    Eigen::Matrix4f Q0 = Eigen::Matrix4f::Zero();
+    Mat6 Q0 = Mat6::Zero();
     Q0(0,0) = 0.5f;
     Q0(1,1) = 0.5f;
     Q0(2,2) = 10;
     Q0(3,3) = 10;
+    Q0(4,4) = 0.25f; // bias wanders ~0.5 px/s per frame in the sim (IMU(0.5f)), and 0.5² = 0.25
+    Q0(5,5) = 0.25f;
 
     KalmanFilter2D kf(x0, P0, Q0);
 
     float gpsStdDev = 5.f;
     float gpsVariance = gpsStdDev * gpsStdDev;
 
-    Eigen::Matrix<float, 2, 4> Hgps;
-    Hgps << 1,0,0,0,
-            0,1,0,0;
+    Eigen::Matrix<float, 2, 6> Hgps;   // GPS sees position only (not speed, not bias)
+    Hgps << 1,0,0,0,0,0,
+            0,1,0,0,0,0;
     Eigen::Matrix<float,2,2> Rgps;
     Rgps << gpsVariance,0,
             0,gpsVariance;
     
     float imuVariance = 5.f * 5.f;
-    Eigen::Matrix<float,2,4> Himu;
-    Himu << 0,0,1,0,
-            0,0,0,1;
+    Eigen::Matrix<float,2,6> Himu;     // resized only — still ignores the bias (next step changes this)
+    Himu << 0,0,1,0,1,0,
+            0,0,0,1,0,1;
     Eigen::Matrix<float,2,2> Rimu;
     Rimu << imuVariance, 0,
             0, imuVariance;
@@ -104,10 +110,10 @@ int main() {
 
     sf::CircleShape ellipse(1.f);                        // a circle of radius 1
     ellipse.setOrigin({1.f, 1.f});                       // rotate/stretch around its center, not its corner
-    ellipse.setFillColor(sf::Color(255, 255, 0, 60));    // see-through yellow (60 of 255 = mostly transparent)
+    ellipse.setFillColor(sf::Color(255, 255, 0, 90));    // see-through yellow (90 of 255)
 
     std::ofstream logFile("kalman_log.csv");
-    logFile << "time,trueX,trueY,gpsX,gpsY,kfX,kfY,trueVx,trueVy,imuVx,imuVy\n";
+    logFile << "time,trueX,trueY,gpsX,gpsY,kfX,kfY,trueVx,trueVy,imuVx,imuVy,posError,sigma3,gpsJammed\n";
     float logTimer = 0.f;
     float elapsedTime = 0.f;
 
@@ -154,8 +160,10 @@ int main() {
 
         sf::Vector2f noisyPos = gps->read({agent.getX(), agent.getY()});
 
+        bool gpsJammed = jamZone.contains({agent.getX(), agent.getY()});   // uses TRUE position (physical antenna)
+
         kf.predict(dt);
-        if (!jamZone.contains({agent.getX(), agent.getY()})) {
+        if (!gpsJammed) {
             kf.update(Eigen::Vector2f(noisyPos.x, noisyPos.y), Hgps, Rgps);
         }
         kf.update(Eigen::Vector2f(imuVel.x, imuVel.y), Himu, Rimu);
@@ -172,6 +180,9 @@ int main() {
 
         float angle = std::atan2(evecs(1,1), evecs(0,1));
 
+        // How far the filter's guess is from the truth (only a simulator can know this)
+        float posError = std::hypot(filteredPos.x - agent.getX(), filteredPos.y - agent.getY());
+
         elapsedTime += dt;
         logTimer += dt;
         if (logTimer >= 0.1f) {
@@ -180,17 +191,20 @@ int main() {
                      << noisyPos.x << "," << noisyPos.y << ","
                     << filteredPos.x << "," << filteredPos.y << ","
                     << agent.getVelocity().x << "," << agent.getVelocity().y << ","
-                    << imuVel.x << "," << imuVel.y << "\n";
+                    << imuVel.x << "," << imuVel.y << ","
+                    << posError << "," << longR << "," << gpsJammed << "\n";
 
             logTimer = 0.f;
         }
 
+        // Status display for viewers: GPS state, error, uncertainty, and a color legend
         gpsText.setString(
-            "GPS:   " + std::to_string(noisyPos.x) + ", " + std::to_string(noisyPos.y) + "\n" +
-            "KF:    " + std::to_string(filteredPos.x) + ", " + std::to_string(filteredPos.y) + "\n" +
-            "P:     varX " + std::to_string(Ppos(0,0)) + "  link " + std::to_string(Ppos(0,1)) +
-            "  varY " + std::to_string(Ppos(1,1))
+            std::string(gpsJammed ? "GPS: JAMMED" : "GPS: OK") + "\n" +
+            "Position error: " + std::to_string((int)std::round(posError)) + " px\n" +
+            "Uncertainty (3 sigma): " + std::to_string((int)std::round(longR)) + " px\n" +
+            "blue = true position   yellow = filter estimate"
         );
+        gpsText.setFillColor(gpsJammed ? sf::Color::Red : sf::Color::Yellow);
         gpsText.setPosition({10.f, 10.f});
 
         ellipse.setScale({longR, shortR});         // stretch: length × width
