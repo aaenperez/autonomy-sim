@@ -6,8 +6,7 @@ drives into a GPS jamming zone. A Kalman filter that also estimates the IMU's bi
 keeps it localized until GPS returns, and its uncertainty ellipse grows to cover
 the true position the whole time.
 
-<!-- Demo GIF: record and save as docs/demo.gif, then uncomment the next line -->
-<!-- ![demo](docs/demo.gif) -->
+![demo](docs/demo.gif)
 
 *Blue: true position. Yellow: the filter's estimate, with its 3σ uncertainty
 ellipse. Red box: GPS jamming zone.*
@@ -86,7 +85,8 @@ brew install cmake sfml eigen
 git clone https://github.com/aaenperez/autonomy-sim.git
 cd autonomy-sim
 cmake -S . -B build
-make run          # builds, then runs from build/
+cmake --build build
+cd build && ./autonomy_sim   # run from build/ (assets are loaded from ../assets)
 ```
 
 Each run writes `build/kalman_log.csv` (truth, GPS, estimate, IMU, error, 3σ, and
