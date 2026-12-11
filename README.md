@@ -113,4 +113,5 @@ GPS status at 10 Hz) for analysis.
 
 ## License
 
-MIT
+MIT. The bundled font (`assets/SourceCodePro-Regular.ttf`) is Source Code Pro by
+Adobe, licensed under the SIL Open Font License 1.1 (see `assets/SourceCodePro-LICENSE.md`).

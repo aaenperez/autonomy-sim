@@ -91,7 +91,7 @@ int main() {
 
 
     sf::Font font;
-    font.openFromFile("../assets/Helvetica.ttc");
+    font.openFromFile("../assets/SourceCodePro-Regular.ttf");   // open-licensed (SIL OFL 1.1)
     sf::Text gpsText(font);
     gpsText.setCharacterSize(14);
     gpsText.setFillColor(sf::Color::Yellow);
